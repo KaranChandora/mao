@@ -1,0 +1,46 @@
+services:
+  api:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.api
+      args:
+        BUILDKIT_INLINE_CACHE: 1
+        OPENAI_API_KEY: ${OPENAI_API_KEY}
+        ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY}
+        MCP_DB_PATH: /data/mcp_config.duckdb
+        VECTOR_DB_PATH: /data/mao_vectors.duckdb
+        MCP_CONFIG_PATH: ${MCP_CONFIG_PATH:-/app/mcp.json}
+        OLLAMA_HOST: http://ollama:11434
+    ports:
+      - "8000:8000"
+    environment:
+      - OLLAMA_HOST=http://ollama:11434
+      - MCP_DB_PATH=/data/mcp_config.duckdb
+      - VECTOR_DB_PATH=/data/mao_vectors.duckdb
+      - OPENAI_API_KEY=${OPENAI_API_KEY}
+      - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY}
+      - MCP_CONFIG_PATH=${MCP_CONFIG_PATH:-/app/mcp.json}
+    volumes:
+      - ./data:/data
+      - ./mcp.json:/app/mcp.json
+    depends_on:
+      - ollama
+    restart: unless-stopped
+
+  ollama:
+    image: ollama/ollama:latest
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama_data:/root/.ollama
+    restart: unless-stopped
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+
+volumes:
+  ollama_data:
